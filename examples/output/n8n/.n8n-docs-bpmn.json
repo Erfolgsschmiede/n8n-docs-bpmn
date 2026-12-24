@@ -1,0 +1,11 @@
+{
+ "tool": "n8n-docs-bpmn",
+ "files": [
+  "Shop/DEMO000000000001__Order_intake/ablauf.bpmn",
+  "Shop/DEMO000000000001__Order_intake/ablauf.json",
+  "Shop/DEMO000000000001__Order_intake/ablauf.svg",
+  "Shop/DEMO000000000001__Order_intake/technik.md",
+  "Shop/DEMO000000000001__Order_intake/workflow.json",
+  "katalog.json"
+ ]
+}

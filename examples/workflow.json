@@ -1,0 +1,40 @@
+{
+  "id": "DEMO000000000001",
+  "name": "Shop · Order intake",
+  "active": true,
+  "updatedAt": "2026-01-15T10:00:00.000Z",
+  "tags": [{"id": "1", "name": "demo"}],
+  "settings": {"executionOrder": "v1"},
+  "nodes": [
+    {"id": "n0", "name": "Note", "type": "n8n-nodes-base.stickyNote", "typeVersion": 1, "position": [0, -200],
+     "parameters": {"content": "Invented example. Checks an order, queries the stock and confirms by mail."}},
+    {"id": "n1", "name": "Order received", "type": "n8n-nodes-base.webhook", "typeVersion": 2, "position": [0, 0],
+     "parameters": {"httpMethod": "POST", "path": "order-demo", "responseMode": "onReceived"}},
+    {"id": "n2", "name": "Check fields", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [200, 0],
+     "parameters": {"jsCode": "const o = $json.body;\nconst valid = Boolean(o.sku) && o.quantity > 0;\nreturn [{ json: { ...o, valid } }];"}},
+    {"id": "n3", "name": "Order valid?", "type": "n8n-nodes-base.if", "typeVersion": 2, "position": [400, 0],
+     "parameters": {"conditions": {"conditions": [{"leftValue": "={{ $json.valid }}", "rightValue": true, "operator": {"type": "boolean", "operation": "true"}}]}}},
+    {"id": "n4", "name": "Reject order", "type": "n8n-nodes-base.stopAndError", "typeVersion": 1, "position": [600, 200],
+     "parameters": {"errorMessage": "Order is incomplete"}},
+    {"id": "n5", "name": "Query stock", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4, "position": [600, 0],
+     "parameters": {"method": "GET", "url": "https://warehouse.example.com/stock?api_key=not-a-real-key"}},
+    {"id": "n6", "name": "In stock?", "type": "n8n-nodes-base.if", "typeVersion": 2, "position": [800, 0],
+     "parameters": {"conditions": {"conditions": [{"leftValue": "={{ $json.available }}", "rightValue": 0, "operator": {"type": "number", "operation": "gt"}}]}}},
+    {"id": "n8", "name": "Assign order number", "type": "n8n-nodes-base.set", "typeVersion": 3, "position": [1000, 0],
+     "parameters": {"assignments": {"assignments": [{"name": "orderNumber", "value": "={{ $execution.id }}", "type": "string"}]}}},
+    {"id": "n7", "name": "Wait one hour", "type": "n8n-nodes-base.wait", "typeVersion": 1, "position": [1000, 200],
+     "parameters": {"amount": 1, "unit": "hours"}},
+    {"id": "n9", "name": "Send confirmation", "type": "n8n-nodes-base.emailSend", "typeVersion": 2, "position": [1200, 0],
+     "parameters": {"fromEmail": "shop@example.com", "toEmail": "={{ $json.email }}", "subject": "Your order"},
+     "credentials": {"smtp": {"id": "DEMOCRED2", "name": "demo mail"}}}
+  ],
+  "connections": {
+    "Order received": {"main": [[{"node": "Check fields", "type": "main", "index": 0}]]},
+    "Check fields": {"main": [[{"node": "Order valid?", "type": "main", "index": 0}]]},
+    "Order valid?": {"main": [[{"node": "Query stock", "type": "main", "index": 0}], [{"node": "Reject order", "type": "main", "index": 0}]]},
+    "Query stock": {"main": [[{"node": "In stock?", "type": "main", "index": 0}]]},
+    "In stock?": {"main": [[{"node": "Assign order number", "type": "main", "index": 0}], [{"node": "Wait one hour", "type": "main", "index": 0}]]},
+    "Wait one hour": {"main": [[{"node": "Query stock", "type": "main", "index": 0}]]},
+    "Assign order number": {"main": [[{"node": "Send confirmation", "type": "main", "index": 0}]]}
+  }
+}

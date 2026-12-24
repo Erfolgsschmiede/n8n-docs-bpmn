@@ -1,0 +1,142 @@
+{
+ "id": "n8n_DEMO000000000001",
+ "name": "Shop · Order intake",
+ "pool": "n8n · Shop · Order intake",
+ "doc": "Automatisch aus n8n-Workflow DEMO000000000001 erzeugt.",
+ "lanes": [
+  {
+   "id": "b0",
+   "name": "n8n"
+  },
+  {
+   "id": "b1",
+   "name": "Warehouse API"
+  },
+  {
+   "id": "b2",
+   "name": "Mail-Server"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "k0",
+   "type": "start_message",
+   "name": "Order received",
+   "lane": "b0",
+   "doc": "webhook"
+  },
+  {
+   "id": "k1",
+   "type": "script",
+   "name": "Check fields",
+   "lane": "b0",
+   "doc": "code"
+  },
+  {
+   "id": "k2",
+   "type": "xor",
+   "name": "Order valid?",
+   "lane": "b0",
+   "doc": "if"
+  },
+  {
+   "id": "k3",
+   "type": "end_error",
+   "name": "Reject order",
+   "lane": "b0",
+   "doc": "stopAndError"
+  },
+  {
+   "id": "k4",
+   "type": "service",
+   "name": "Query stock",
+   "lane": "b1",
+   "doc": "httpRequest"
+  },
+  {
+   "id": "k5",
+   "type": "xor",
+   "name": "In stock?",
+   "lane": "b0",
+   "doc": "if"
+  },
+  {
+   "id": "k6",
+   "type": "script",
+   "name": "Assign order number",
+   "lane": "b0",
+   "doc": "set"
+  },
+  {
+   "id": "k7",
+   "type": "event_timer",
+   "name": "Wait one hour",
+   "lane": "b0",
+   "doc": "wait"
+  },
+  {
+   "id": "k8",
+   "type": "send",
+   "name": "Send confirmation",
+   "lane": "b2",
+   "doc": "emailSend"
+  },
+  {
+   "id": "ende_k8",
+   "type": "end",
+   "name": "",
+   "lane": "b2"
+  }
+ ],
+ "flows": [
+  {
+   "from": "k0",
+   "to": "k1",
+   "name": ""
+  },
+  {
+   "from": "k1",
+   "to": "k2",
+   "name": ""
+  },
+  {
+   "from": "k2",
+   "to": "k4",
+   "name": "ja"
+  },
+  {
+   "from": "k2",
+   "to": "k3",
+   "name": "nein"
+  },
+  {
+   "from": "k4",
+   "to": "k5",
+   "name": ""
+  },
+  {
+   "from": "k5",
+   "to": "k6",
+   "name": "ja"
+  },
+  {
+   "from": "k5",
+   "to": "k7",
+   "name": "nein"
+  },
+  {
+   "from": "k7",
+   "to": "k4",
+   "name": ""
+  },
+  {
+   "from": "k6",
+   "to": "k8",
+   "name": ""
+  },
+  {
+   "from": "k8",
+   "to": "ende_k8"
+  }
+ ]
+}

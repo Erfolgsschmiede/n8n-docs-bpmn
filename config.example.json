@@ -1,0 +1,16 @@
+{
+  "api_url": "https://n8n.example.com/api/v1",
+  "editor_url": "https://n8n.example.com",
+  "n8n_lane": "n8n",
+  "hosts": {
+    "warehouse.example.com": "Warehouse API",
+    "192.0.2.10": "App server"
+  },
+  "ssh_lanes": {
+    "app-server": "App server"
+  },
+  "area_separator": " · ",
+  "default_area": "Other",
+  "exclude_ids": ["EXAMPLE000000000"],
+  "exclude_name_contains": ["confidential"]
+}

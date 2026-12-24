@@ -1,0 +1,17 @@
+[
+ {
+  "id": "DEMO000000000001",
+  "name": "Shop · Order intake",
+  "aktiv": true,
+  "bereich": "Shop",
+  "geaendert": "2026-01-15T10:00:00.000Z",
+  "pfad": "Shop/DEMO000000000001__Order_intake",
+  "knoten": 9,
+  "ausloeser": [
+   "Webhook POST /webhook/order-demo"
+  ],
+  "ruft_auf": [],
+  "fehler_workflow": null,
+  "ssh_befehle": []
+ }
+]
