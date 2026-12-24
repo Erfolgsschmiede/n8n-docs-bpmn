@@ -87,6 +87,7 @@ python test_export.py
 ## Limits
 
 - The redaction works by pattern, see the warning above. Short passwords, unusual formats, secrets inside free text and fixed values inside `{{ }}` expressions can remain.
+- Hex strings of 32 or more characters are replaced anywhere in the text. Checksums and IDs stay only if a label such as `sha256`, `commit` or `zone_id` stands directly before them. A checksum without such a label is replaced too.
 - The diagram shows how nodes are connected. It is documentation, not an executable BPMN process.
 - Every merge node is drawn as a parallel gateway, and schedules are written as plain text instead of ISO 8601.
 - Sub-nodes of AI nodes (model, memory, tool) are not drawn. They are listed in `technik.md` under unreachable nodes.

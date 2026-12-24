@@ -77,6 +77,36 @@ def ist_schluesselwert(v):
         and bool(re.search(r"[A-Za-z]", v)) and not re.fullmatch(r"[\d.]+|[a-z0-9]+([-_.][a-z0-9]+)+", v) and "/" not in v[:1]
 
 
+# Freistehende Hex-Folge ab 32 Zeichen: Kommentar, createHmac('sha256', '...'), freier Text. Sie muss Ziffern und
+# Buchstaben enthalten, Nullfolgen und Trennlinien bleiben. UUIDs und Fingerabdrücke mit Trennzeichen passen nicht.
+HEXFOLGE = re.compile(r"(?:(?<![0-9A-Za-z])|(?<=\\[nrt]))(?:0x)?(?=[0-9]*[a-fA-F])(?=[a-fA-F]*[0-9])[0-9a-fA-F]{32,}(?![0-9A-Za-z])")
+# Sichtbar bleiben Werte, vor denen direkt eine Prüfsumme ("sha256": "...", commit/...) oder ein ID-Name (zone_id) steht
+PRUEFSUMME = re.compile(r"""(?i)(?:\b|_)(?:sha-?(?:1|224|256|384|512)|md5|checksum|prüfsumme|pruefsumme|digest|etag|commit)"""
+                        r"""\\?["']?\s*[:=/-]\s*\\?["']?$""")
+KENNUNG = re.compile(r"""([\w-]*(?:(?<![A-Za-z0-9])id|[a-z0-9]Id|[_-]id|ID|[UuGg]uid))\\?["']?\s*[:=]\s*\\?["']?$""")
+GEHEIMNAME = re.compile(r"(?i)secret|sess|token|key|auth|pass|login|geheim|schl(?:ue|ü)ssel")
+
+
+def bleibt_sichtbar(davor):
+    """Prüft den Text direkt vor einer Hex-Folge: Prüfsumme oder ID, deren Name nicht nach Geheimnis klingt."""
+    if PRUEFSUMME.search(davor):
+        return True
+    m = KENNUNG.search(davor)
+    return bool(m) and not GEHEIMNAME.search(m.group(1))
+
+
+def hex_filtern(text):
+    n = 0
+
+    def ersetzen(m):
+        nonlocal n
+        if bleibt_sichtbar(text[max(0, m.start() - 80):m.start()]):
+            return m.group(0)
+        n += 1
+        return MARKE
+    return HEXFOLGE.sub(ersetzen, text), n
+
+
 def filtern(text):
     """Gibt (gefilterter_text, anzahl_ersetzungen) zurück."""
     if not isinstance(text, str) or not text:
@@ -85,7 +115,8 @@ def filtern(text):
     for rx, ers in MUSTER:
         text, k = rx.subn(ers, text)
         n += k
-    return text, n
+    text, k = hex_filtern(text)
+    return text, n + k
 
 
 def filtern_tief(obj):
@@ -114,6 +145,10 @@ def filtern_tief(obj):
                     and v and not v.startswith("={{") and not v.startswith("{{"):
                 aus[k] = MARKE
                 n += 1
+                continue
+            # reine Hex-Werte: Prüfsummen, IDs und Auswahlfelder von n8n (__rl) bleiben
+            if isinstance(v, str) and HEXFOLGE.fullmatch(v) and (bleibt_sichtbar(k + "=") or k == "value" and obj.get("__rl")):
+                aus[k] = v
                 continue
             v2, j = filtern_tief(v)
             aus[k] = v2

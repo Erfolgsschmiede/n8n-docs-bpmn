@@ -84,6 +84,25 @@ def test():
     assert MARKE in neu and "ab12ab12" not in neu and "startsWith('__')" in neu, neu
     neu, n = filtern("schluessel: 'demo-link-v2'")
     assert "demo-link-v2" in neu, neu
+    # freistehende Hex-Folgen ab 32 Zeichen, auch ohne Feldnamen
+    lang = "0a1b2c3d" * 8
+    for vor, nach in (("// config.json is replaced, ", " by the link key"), ("createHmac('sha256', '", "').update(id)"),
+                      ('hashlib.sha256("', '")'), ("https://example.com/run?k=", "&q=1"), ("freier Text ", "."),
+                      ("a\\n", "\\nb"), ("private 0x", ""), ("PHPSESSID=", ""), ('"session_id": "', '"'), ("key_id=", "")):
+        for wert in (HEX32, lang, lang.upper()):
+            neu, n = filtern(vor + wert + nach)
+            assert wert not in neu and MARKE in neu and neu.endswith(nach) and n == 1, (vor, neu)
+    assert filtern("private 0x" + lang)[0] == "private " + MARKE
+    # Prüfsummen, IDs, UUIDs, Fingerabdrücke und Nullfolgen bleiben lesbar
+    for s in ('"sha256": "' + lang + '"', "image@sha256:" + lang, "Blob sha256-" + lang, '\\"md5\\": \\"' + HEX32 + '\\"',
+              "https://git.example.com/demo/commit/" + "0a1b2c3d" * 5, '"zone_id": "' + HEX32 + '"', "instanceId: " + lang,
+              "123e4567-e89b-12d3-a456-426614174000", ":".join(["0a"] * 32), "0" * 40, "a" * 40, "0a1b2c3d" * 3,
+              "g" + HEX32, "x" + lang + "z"):
+        assert filtern(s) == (s, 0), f"fälschlich gefiltert: {s!r} -> {filtern(s)}"
+    obj, n = filtern_tief({"instanceId": lang, "sha256": lang, "note": lang, "session_id": lang,
+                           "pageId": {"__rl": True, "value": HEX32, "mode": "id"}, "other": {"value": HEX32}})
+    assert obj == {"instanceId": lang, "sha256": lang, "note": MARKE, "session_id": MARKE,
+                   "pageId": {"__rl": True, "value": HEX32, "mode": "id"}, "other": {"value": MARKE}} and n == 3, obj
     # dokumentierte Grenze: Namen, Mailadressen und Domains bleiben stehen
     text = "Mail an jane.doe@example.com über shop.example.com"
     assert filtern(text) == (text, 0)
